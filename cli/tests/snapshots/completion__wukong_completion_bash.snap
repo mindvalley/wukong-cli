@@ -1,6 +1,5 @@
 ---
 source: cli/tests/completion.rs
-assertion_line: 26
 expression: "std::str::from_utf8(&output.stdout).unwrap()"
 ---
 _wukong() {
@@ -992,7 +991,7 @@ _wukong() {
             return 0
             ;;
         wukong__config__get)
-            opts="-v -q -h --verbose --quiet --report --canary --help wukong-api-url okta-client-id"
+            opts="-v -q -h --verbose --quiet --report --canary --help wukong-api-url"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -1090,7 +1089,7 @@ _wukong() {
             return 0
             ;;
         wukong__config__set)
-            opts="-v -q -h --verbose --quiet --report --canary --help wukong-api-url okta-client-id <CONFIG_VALUE>"
+            opts="-v -q -h --verbose --quiet --report --canary --help wukong-api-url <CONFIG_VALUE>"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0

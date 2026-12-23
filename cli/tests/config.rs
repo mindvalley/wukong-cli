@@ -27,8 +27,7 @@ fn test_wukong_config_list_success() {
 [core]
 wukong_api_url = "https://wukong-api.com"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
@@ -110,8 +109,7 @@ fn test_wukong_config_get_success() {
 [core]
 wukong_api_url = "https://wukong-api.com"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
@@ -149,8 +147,7 @@ fn test_wukong_config_get_should_failed_with_non_supported_field() {
 [core]
 wukong_api_url = "https://wukong-api.com"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
@@ -188,8 +185,7 @@ fn test_wukong_config_set_success_with_supported_field() {
 [core]
 wukong_api_url = "https://wukong-api.com"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
@@ -217,8 +213,7 @@ refresh_token = "refresh_token"
         r#"[core]
 wukong_api_url = "https://new-wukong-api.com"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
@@ -243,8 +238,7 @@ fn test_wukong_config_set_should_failed_with_non_supported_field() {
 [core]
 wukong_api_url = "https://wukong-api.com"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"

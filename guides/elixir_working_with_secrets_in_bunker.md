@@ -21,7 +21,7 @@ You can choose whatever secret path for your secrets file in Bunker, as long as 
 
 **IMPORTANT**
 
-It's important to know that you may not have permission to create the secret in Bunker, since the permission is depends on your Okta group. If you encouter the `Permission Error` message when creating secrets, kindly contact SRE team by the following method.  
+It's important to know that you may not have permission to create the secret in Bunker, since the permission depends on your Google group. If you encouter the `Permission Error` message when creating secrets, kindly contact SRE team by the following method.  
 
 * (Recommended) Raise a Jira ticket at https://mindvalley.atlassian.net/servicedesk/customer/portal/3/group/15.  
 * Posting into Slack channel #tech-general.  
@@ -76,7 +76,7 @@ At the top-level of the Elixir project, run this command.
 
 `wukong dev config pull`
 
-You will be asked to login to Bunker using your Okta credentials, and performing the 2FA verification using Okta Verify mobile app. If things go well, you will see something like this.  
+You will be asked to login to Bunker with your Google account in the browser. If things go well, you will see something like this.  
 
 ```bash
 wukong dev config pull

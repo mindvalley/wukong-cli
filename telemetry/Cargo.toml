@@ -16,4 +16,4 @@ dirs = "5.0.1"
 once_cell = "1.17.0"
 
 # [build.env]
-# passthrough = ["WUKONG_HONEYCOMB_API_KEY", "OKTA_CLIENT_ID", "WUKONG_API_URL"]
+# passthrough = ["WUKONG_HONEYCOMB_API_KEY", "WUKONG_API_URL"]

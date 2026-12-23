@@ -79,7 +79,7 @@ git2 = "0.18.2"
 serial_test = "2.0.0"
 
 # [build.env]
-# passthrough = ["WUKONG_HONEYCOMB_API_KEY", "OKTA_CLIENT_ID", "WUKONG_API_URL"]
+# passthrough = ["WUKONG_HONEYCOMB_API_KEY", "WUKONG_API_URL"]
 
 # [package.metadata.cross.target.x86_64-unknown-linux-gnu]
 # pre-build = [

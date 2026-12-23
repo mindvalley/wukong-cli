@@ -16,4 +16,4 @@ quote = "1.0"
 proc-macro2 = "1.0"
 
 # [build.env]
-# passthrough = ["WUKONG_HONEYCOMB_API_KEY", "OKTA_CLIENT_ID", "WUKONG_API_URL"]
+# passthrough = ["WUKONG_HONEYCOMB_API_KEY", "WUKONG_API_URL"]

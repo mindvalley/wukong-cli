@@ -1,6 +1,5 @@
 ---
 source: cli/tests/completion.rs
-assertion_line: 39
 expression: "std::str::from_utf8(&output.stdout).unwrap()"
 ---
 #compdef wukong
@@ -602,7 +601,7 @@ _arguments "${_arguments_options[@]}" : \
 '--canary[Use the Canary channel API]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':config_name -- The config name:(wukong-api-url okta-client-id)' \
+':config_name -- The config name:(wukong-api-url)' \
 ':config_value -- The config value:' \
 && ret=0
 ;;
@@ -616,7 +615,7 @@ _arguments "${_arguments_options[@]}" : \
 '--canary[Use the Canary channel API]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':config_name -- The config name:(wukong-api-url okta-client-id)' \
+':config_name -- The config name:(wukong-api-url)' \
 && ret=0
 ;;
 (help)

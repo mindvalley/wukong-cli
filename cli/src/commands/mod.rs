@@ -152,7 +152,7 @@ fn get_context(clap_app: &ClapApp) -> Result<Context, WKCliError> {
             let application_configs = ApplicationConfigs::load()?;
             application_configs.application.name
         },
-        sub: config.auth.okta.map(|auth_config| auth_config.subject),
+        sub: config.auth.google.map(|auth_config| auth_config.subject),
         // if the `--canary` flag is used, then the CLI will use the Canary channel API,
         // otherwise, it will use the Stable channel API.
         channel: if clap_app.canary {
@@ -172,7 +172,7 @@ fn get_context_without_application(clap_app: &ClapApp) -> Result<Context, WKCliE
 
     let context = Context {
         current_application: "unknown".to_string(),
-        sub: config.auth.okta.map(|auth_config| auth_config.subject),
+        sub: config.auth.google.map(|auth_config| auth_config.subject),
         // if the `--canary` flag is used, then the CLI will use the Canary channel API,
         // otherwise, it will use the Stable channel API.
         channel: if clap_app.canary {
@@ -193,7 +193,7 @@ fn get_context_without_application(clap_app: &ClapApp) -> Result<Context, WKCliE
 fn get_skills_context(clap_app: &ClapApp) -> Context {
     let sub = Config::load_from_default_path()
         .ok()
-        .and_then(|config| config.auth.okta.map(|auth_config| auth_config.subject));
+        .and_then(|config| config.auth.google.map(|auth_config| auth_config.subject));
 
     Context {
         current_application: "unknown".to_string(),

@@ -1070,7 +1070,7 @@ By default, it'\''ll only report errors.
 '--canary[Use the Canary channel API]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':config_name -- The config name:(application wukong-api-url okta-client-id)' \
+':config_name -- The config name:(application wukong-api-url)' \
 ':config_value -- The config value:' \
 && ret=0
 ;;
@@ -1098,7 +1098,7 @@ By default, it'\''ll only report errors.
 '--canary[Use the Canary channel API]' \
 '-h[Print help]' \
 '--help[Print help]' \
-':config_name -- The config name:(application wukong-api-url okta-client-id)' \
+':config_name -- The config name:(application wukong-api-url)' \
 && ret=0
 ;;
 (help)

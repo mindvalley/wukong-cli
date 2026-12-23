@@ -5,8 +5,7 @@ expression: "std::str::from_utf8(&output.stdout).unwrap()"
 [core]
 wukong_api_url = "https://wukong-api.com"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"

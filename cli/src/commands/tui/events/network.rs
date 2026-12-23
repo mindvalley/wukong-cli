@@ -10,7 +10,7 @@ use crate::{
     application_config::{
         ApplicationConfig, ApplicationConfigs, ApplicationNamespaceAppsignalConfig,
     },
-    auth::{self, okta::introspect_token},
+    auth,
     commands::{
         application::generate_filter,
         tui::{
@@ -35,7 +35,7 @@ pub enum NetworkEvent {
     GetGCloudLogsTail,
     GetAppsignalData,
     GetDatabaseMetrics,
-    VerifyOktaRefreshToken,
+    VerifyGoogleLogin,
     VerifyGCloudToken,
 }
 
@@ -52,7 +52,7 @@ pub async fn handle_network_event(
         NetworkEvent::GetDeployments => get_deployments(app, &mut wk_client).await?,
         NetworkEvent::GetGCloudLogs => get_gcloud_logs(app, &mut wk_client, false).await?,
         NetworkEvent::GetGCloudLogsTail => get_gcloud_logs(app, &mut wk_client, true).await?,
-        NetworkEvent::VerifyOktaRefreshToken => verify_okta_refresh_token(app).await?,
+        NetworkEvent::VerifyGoogleLogin => verify_google_login(app).await?,
         NetworkEvent::VerifyGCloudToken => verify_gcloud_token(app, &mut wk_client).await?,
         NetworkEvent::GetAppsignalData => fetch_appsignal_data(app, channel, config).await?,
         NetworkEvent::GetDatabaseMetrics => get_database_metrics(app, &mut wk_client).await?,
@@ -61,28 +61,13 @@ pub async fn handle_network_event(
     Ok(())
 }
 
-async fn verify_okta_refresh_token(app: Arc<Mutex<App>>) -> Result<(), WKCliError> {
-    let mut app_ref = app.lock().await;
-    match Config::load_from_default_path() {
-        Ok(config) => {
-            let okta_config = config.auth.okta.as_ref();
-
-            if let Some(okta_config) = okta_config {
-                let token = introspect_token(&config, &okta_config.refresh_token).await?;
-
-                if token.active {
-                    app_ref.state.is_okta_authenticated = Some(true);
-                } else {
-                    app_ref.state.is_okta_authenticated = Some(false);
-                }
-            } else {
-                app_ref.state.is_okta_authenticated = Some(false);
-            }
-        }
-        Err(_error) => {
-            app_ref.state.is_okta_authenticated = Some(false);
-        }
+async fn verify_google_login(app: Arc<Mutex<App>>) -> Result<(), WKCliError> {
+    let is_authenticated = match Config::load_from_default_path() {
+        Ok(config) => auth::google::is_login_active(&config).await?,
+        Err(_error) => false,
     };
+
+    app.lock().await.state.is_google_authenticated = Some(is_authenticated);
 
     Ok(())
 }

@@ -48,7 +48,7 @@ impl WKClient {
     pub fn for_channel(config: &Config, channel: &ApiChannel) -> Result<Self, WKCliError> {
         let auth_config = config
             .auth
-            .okta
+            .google
             .as_ref()
             .ok_or(WKCliError::UnAuthenticated)?;
 
@@ -64,11 +64,11 @@ impl WKClient {
     }
 
     async fn check_and_refresh_tokens(&mut self) -> Result<(), WKCliError> {
-        if auth::okta::need_tokens_refresh(&self.config)? {
+        if auth::google::need_tokens_refresh(&self.config)? {
             debug!("Access token expired. Refreshing tokens...");
 
-            let new_tokens = auth::okta::refresh_tokens(&self.config).await?;
-            self.config.auth.okta = Some(new_tokens.clone().into());
+            let new_tokens = auth::google::refresh_tokens(&self.config).await?;
+            self.config.auth.google = Some(new_tokens.clone());
 
             // update config file
             self.config.save_to_default_path()?;

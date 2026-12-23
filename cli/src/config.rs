@@ -74,8 +74,7 @@ pub struct VaultConfig {
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone)]
-pub struct OktaConfig {
-    pub client_id: String,
+pub struct GoogleConfig {
     pub account: String,
     pub subject: String,
     pub id_token: String,
@@ -86,7 +85,7 @@ pub struct OktaConfig {
 
 #[derive(Serialize, Deserialize, Debug, PartialEq, Eq, Clone)]
 pub struct AuthConfig {
-    pub okta: Option<OktaConfig>,
+    pub google: Option<GoogleConfig>,
     pub vault: Option<VaultConfig>,
     pub google_cloud: Option<GoogleCloudConfig>,
 }
@@ -106,7 +105,7 @@ impl Default for Config {
                 wukong_api_url: WUKONG_API_URL.to_string(),
             },
             auth: AuthConfig {
-                okta: None,
+                google: None,
                 vault: None,
                 google_cloud: None,
             },

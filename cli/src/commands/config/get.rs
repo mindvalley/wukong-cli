@@ -7,14 +7,6 @@ pub fn handle_get(config_name: &ConfigName) -> Result<bool, WKCliError> {
     println!("{:?}", config_name);
     match config_name {
         ConfigName::WukongApiUrl => println!("{}", config.core.wukong_api_url),
-        ConfigName::OktaClientId => println!(
-            "{}",
-            if let Some(okta) = config.auth.okta {
-                okta.client_id
-            } else {
-                "Okta client id not set. Please use `wukong login`".to_string()
-            }
-        ),
     };
     Ok(true)
 }

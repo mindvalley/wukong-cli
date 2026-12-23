@@ -36,7 +36,6 @@ pub enum ConfigSubcommand {
 #[derive(Debug, ValueEnum, Clone)]
 pub enum ConfigName {
     WukongApiUrl,
-    OktaClientId,
 }
 
 impl Config {
