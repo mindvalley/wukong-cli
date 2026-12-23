@@ -81,13 +81,13 @@ impl WelcomeWidget {
     }
 
     fn draw_verification_info<B: Backend>(app: &App, frame: &mut Frame<B>, layout: Rect) {
-        let okta_status =
-            Self::get_verification_status(app.state.is_okta_authenticated, "Okta token");
+        let google_status =
+            Self::get_verification_status(app.state.is_google_authenticated, "Google login");
         let gcloud_status =
             Self::get_verification_status(app.state.is_gcloud_authenticated, "GCloud token");
 
         let application_widget = Paragraph::new(vec![
-            Line::from(Self::format_status_line(okta_status)),
+            Line::from(Self::format_status_line(google_status)),
             Line::from(Self::format_status_line(gcloud_status)),
         ])
         .alignment(Alignment::Center)
@@ -112,14 +112,14 @@ impl WelcomeWidget {
     }
 
     fn draw_auth_instructions<B: Backend>(app: &App, frame: &mut Frame<B>, layout: Rect) {
-        if let (Some(gcloud_authenticated), Some(okta_authenticated)) = (
+        if let (Some(gcloud_authenticated), Some(google_authenticated)) = (
             app.state.is_gcloud_authenticated,
-            app.state.is_okta_authenticated,
+            app.state.is_google_authenticated,
         ) {
             let gcloud_auth_block = Paragraph::new(vec![
                 Line::styled(
                     Self::get_auth_instruction(
-                        okta_authenticated,
+                        google_authenticated,
                         "Your refresh token is expired. Run \"wukong login\" to authenticate again. Press `q` to exit.",
                     ),
                     Style::default().fg(Color::Red),

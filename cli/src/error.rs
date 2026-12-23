@@ -78,7 +78,7 @@ pub enum ApplicationInstanceError {
 #[derive(Debug, ThisError)]
 pub enum AuthError {
     #[error("Refresh token expired: {message}")]
-    OktaRefreshTokenExpired { message: String },
+    RefreshTokenExpired { message: String },
     #[error("OpenID Connect Error: {message}")]
     OpenIDConnectError { message: String },
     #[error("Failed to discover OpenID Provider")]
@@ -87,8 +87,8 @@ pub enum AuthError {
     VaultSecretNotFound,
     #[error("Vault permission denied.")]
     VaultPermissionDenied,
-    #[error("Invalid credentials. Please try again.")]
-    VaultAuthenticationFailed,
+    #[error("Login failed: {message}")]
+    LoginFailed { message: String },
     #[error("Vault API Response Error: {message}")]
     VaultResponseError { code: String, message: String },
 }
@@ -202,16 +202,16 @@ If none of the above steps work for you, please contact the following people on 
     "wukong pipeline ci-status".yellow()
                     )),
                     APIError::UnAuthenticated => Some(format!(
-                        "Run {} to authenticate with your okta account.", "wukong login".yellow())
+                        "Run {} to authenticate with your Google account.", "wukong login".yellow())
                     ),
                     APIError::UnAuthorized => Some(format!(
-                        "Your token might be invalid/expired. Run {} to authenticate with your okta account.", "wukong login".yellow())
+                        "Your token might be invalid/expired. Run {} to authenticate with your Google account.", "wukong login".yellow())
                     ),
                     _ => None,
                 }
             },
             WKCliError::UnAuthenticated => Some(
-                format!("Your access token is invalid. Run {} to authenticate with your okta account.", "wukong login".yellow()),
+                format!("Your access token is invalid. Run {} to authenticate with your Google account.", "wukong login".yellow()),
             ),
             WKCliError::UnInitialised => Some(format!(
                 "Run {} to initialise Wukong's configuration before running other commands.", "wukong init".yellow()
@@ -250,7 +250,7 @@ If so, run {} to initialise the application configuration."#, "wukong applicatio
                 )),
                 _ => None,
             },
-            WKCliError::AuthError(AuthError::OktaRefreshTokenExpired { .. }) => Some(format!("Your refresh token is expired. Run {} to authenticate again.", "wukong login".yellow())),
+            WKCliError::AuthError(AuthError::RefreshTokenExpired { .. }) => Some(format!("Your refresh token is expired. Run {} to authenticate again.", "wukong login".yellow())),
             _ => None,
         }
     }

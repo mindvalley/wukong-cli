@@ -20,8 +20,8 @@ pub async fn handle_login() -> Result<bool, WKCliError> {
 
 pub async fn new_login_or_refresh_token(config: Config) -> Result<Config, WKCliError> {
     let mut login_selections = vec!["Login with a new account"];
-    if let Some(ref okta_config) = config.auth.okta {
-        login_selections.splice(..0, vec![okta_config.account.as_str()]);
+    if let Some(ref google_config) = config.auth.google {
+        login_selections.splice(..0, vec![google_config.account.as_str()]);
     };
 
     let selected_account = inquire::Select::new(
@@ -37,15 +37,15 @@ pub async fn new_login_or_refresh_token(config: Config) -> Result<Config, WKCliE
     } else {
         // check access token expiry
         let mut current_config = config.clone();
-        if auth::okta::need_tokens_refresh(&config)? {
+        if auth::google::need_tokens_refresh(&config)? {
             debug!("Access token expired. Refreshing tokens...");
 
             let refresh_token_loader = new_spinner();
             refresh_token_loader.set_message("Refreshing tokens...");
 
-            let updated_config = match auth::okta::refresh_tokens(&config).await {
+            let updated_config = match auth::google::refresh_tokens(&config).await {
                 Ok(new_tokens) => {
-                    current_config.auth.okta = Some(new_tokens.into());
+                    current_config.auth.google = Some(new_tokens);
 
                     refresh_token_loader.finish_and_clear();
                     colored_println!("You are logged in as: {}", selected_account.dark_cyan());
@@ -55,7 +55,7 @@ pub async fn new_login_or_refresh_token(config: Config) -> Result<Config, WKCliE
                 Err(err) => {
                     refresh_token_loader.finish_and_clear();
                     match err {
-                        WKCliError::AuthError(AuthError::OktaRefreshTokenExpired { .. }) => {
+                        WKCliError::AuthError(AuthError::RefreshTokenExpired { .. }) => {
                             eprintln!("The refresh token is expired. You have to login again.");
                             login_and_create_config(current_config).await?
                         }
@@ -76,10 +76,10 @@ pub async fn new_login_or_refresh_token(config: Config) -> Result<Config, WKCliE
 }
 
 async fn login_and_create_config(mut config: Config) -> Result<Config, WKCliError> {
-    let auth_info = auth::okta::login().await?;
+    let auth_info = auth::google::login().await?;
     let acc = auth_info.account.clone();
 
-    config.auth.okta = Some(auth_info.into());
+    config.auth.google = Some(auth_info);
 
     colored_println!("You are logged in as: {}", acc.dark_cyan());
 

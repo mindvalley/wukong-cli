@@ -2,6 +2,3 @@ debug = false
 
 [api]
 url = ""
-
-[okta]
-client_id = ""

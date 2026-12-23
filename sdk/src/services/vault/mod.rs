@@ -17,16 +17,6 @@ async fn handle_error(response: reqwest::Response) -> Result<(), VaultError> {
     match status {
         StatusCode::NOT_FOUND => Err(VaultError::SecretNotFound),
         StatusCode::FORBIDDEN => Err(VaultError::PermissionDenied),
-        StatusCode::BAD_REQUEST => {
-            if message.contains("Okta auth failed") {
-                Err(VaultError::AuthenticationFailed)
-            } else {
-                Err(VaultError::ResponseError {
-                    code: status.to_string(),
-                    message,
-                })
-            }
-        }
         _ => Err(VaultError::ResponseError {
             code: status.to_string(),
             message,

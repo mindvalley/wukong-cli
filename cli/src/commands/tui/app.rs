@@ -166,7 +166,7 @@ pub struct State {
 
     // Auth
     pub is_gcloud_authenticated: Option<bool>,
-    pub is_okta_authenticated: Option<bool>,
+    pub is_google_authenticated: Option<bool>,
 
     pub last_log_entry_timestamp: Option<String>,
     #[allow(dead_code)]
@@ -289,7 +289,7 @@ impl App {
                 logs_enable_auto_scroll_to_bottom: true,
 
                 is_gcloud_authenticated: None,
-                is_okta_authenticated: None,
+                is_google_authenticated: None,
 
                 builds: vec![],
                 deployments: vec![],

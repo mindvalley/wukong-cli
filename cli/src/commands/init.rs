@@ -50,8 +50,8 @@ pub async fn handle_init() -> Result<bool, WKCliError> {
         "▸".green(),
         config
             .auth
-            .okta
-            .expect("Okta account not found")
+            .google
+            .expect("Google account not found")
             .account
             .dark_cyan(),
         "▸".green(),

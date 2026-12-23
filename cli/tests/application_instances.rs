@@ -73,8 +73,7 @@ fn test_wukong_application_instances_list_success() {
 [core]
 wukong_api_url = "{}"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
@@ -155,8 +154,7 @@ fn test_wukong_application_instances_list_failed_if_not_authorized() {
 application = "valid-application"
 wukong_api_url = "{}"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
@@ -219,8 +217,7 @@ fn test_wukong_application_instances_list_should_failed_when_application_config_
 [core]
 wukong_api_url = "https://wukong-api.com"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"

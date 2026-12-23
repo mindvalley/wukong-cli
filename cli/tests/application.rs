@@ -68,8 +68,7 @@ fn test_wukong_application_info_success() {
 [core]
 wukong_api_url = "{}"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
@@ -131,8 +130,7 @@ fn test_wukong_application_info_should_failed_when_application_config_not_exist(
 [core]
 wukong_api_url = "https://wukong-api.com"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"

@@ -1,11 +1,13 @@
 use aion::*;
 use chrono::{DateTime, Duration, Local};
-use dialoguer::theme::ColorfulTheme;
 use log::debug;
 use once_cell::sync::Lazy;
+use openidconnect::CsrfToken;
 use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
+use url::Url;
 
+use super::callback::CallbackListener;
 use crate::{
     config::{Config, VaultConfig},
     error::{AuthError, WKCliError},
@@ -30,7 +32,19 @@ pub struct Login {
     pub auth: Auth,
 }
 
-const LOGIN_URL: &str = "/v1/auth/okta/login";
+#[derive(Debug, Deserialize)]
+struct AuthUrlResponse {
+    data: AuthUrlData,
+}
+
+#[derive(Debug, Deserialize)]
+struct AuthUrlData {
+    auth_url: String,
+}
+
+const AUTH_URL_URL: &str = "/v1/auth/oidc/oidc/auth_url";
+const CALLBACK_URL: &str = "/v1/auth/oidc/oidc/callback";
+const CALLBACK_PORT: u16 = 8250;
 const RENEW_TOKEN_URL: &str = "/v1/auth/token/renew-self";
 const VERIFY_TOKEN_URL: &str = "/v1/auth/token/lookup-self";
 
@@ -48,118 +62,129 @@ pub static BASE_URL: Lazy<String> = Lazy::new(|| {
 });
 
 pub async fn get_token_or_login(config: &mut Config) -> Result<String, WKCliError> {
-    let okta_config = config
-        .auth
-        .okta
-        .as_ref()
-        .ok_or(WKCliError::UnAuthenticated)?;
     let client = reqwest::Client::new();
 
-    match &config.auth.vault {
-        Some(vault_config) => match verify_token(&client, &BASE_URL, &vault_config.api_token).await
-        {
+    if let Some(vault_config) = config.auth.vault.clone() {
+        match verify_token(&client, &BASE_URL, &vault_config.api_token).await {
             Ok(_) => {
-                let token = vault_config.api_token.clone();
-
-                // renew
                 let remaining_duration = compare_with_current_time(&vault_config.expiry_time);
                 if remaining_duration < 1.hours() {
                     debug!("Extending the token expiration time");
                     let loader = new_spinner();
-                    loader.set_message(
-                        "Authenticating the user... You may need to check your device for an MFA notification.",
-                    );
+                    loader.set_message("Renewing the token...");
 
                     let renew_token_resp =
                         renew_token(&client, &BASE_URL, &vault_config.api_token).await?;
-                    let new_expiry_time =
-                        calculate_expiry_time(renew_token_resp.auth.lease_duration);
 
-                    config.auth.vault = Some(VaultConfig {
-                        api_token: token.clone(),
-                        expiry_time: new_expiry_time,
-                    });
-                    config.save_to_default_path()?;
-
+                    save_token(config, &vault_config.api_token, renew_token_resp.auth)?;
                     loader.finish_and_clear();
                 }
 
-                Ok(token)
+                return Ok(vault_config.api_token);
             }
-            Err(WKCliError::AuthError(AuthError::VaultPermissionDenied)) => {
-                // login
-                colored_println!("Login Vault with okta account {}", okta_config.account);
-
-                let password = dialoguer::Password::with_theme(&ColorfulTheme::default())
-                    .with_prompt("Enter okta password")
-                    .interact()?;
-
-                let loader = new_spinner();
-                loader.set_message("Authenticating the user... You may need to check your device for an MFA notification.");
-
-                let email = &okta_config.account;
-                let login_resp = login(&client, &BASE_URL, email, &password).await?;
-
-                loader.finish_and_clear();
-                let expiry_time = calculate_expiry_time(login_resp.auth.lease_duration);
-
-                config.auth.vault = Some(VaultConfig {
-                    api_token: login_resp.auth.client_token.clone(),
-                    expiry_time,
-                });
-                config.save_to_default_path()?;
-
-                colored_println!("You are now logged in as: {}.\n", email);
-                Ok(login_resp.auth.client_token)
-            }
-            Err(err) => Err(err),
-        },
-        None => {
-            colored_println!("Login Vault with okta account {}", okta_config.account);
-
-            let password = dialoguer::Password::with_theme(&ColorfulTheme::default())
-                .with_prompt("Enter okta password")
-                .interact()?;
-
-            let loader = new_spinner();
-            loader.set_message(
-            "Authenticating the user... You may need to check your device for an MFA notification.",
-        );
-
-            let email = &okta_config.account;
-            let login_resp = login(&client, &BASE_URL, email, &password).await?;
-
-            loader.finish_and_clear();
-            let expiry_time = calculate_expiry_time(login_resp.auth.lease_duration);
-
-            config.auth.vault = Some(VaultConfig {
-                api_token: login_resp.auth.client_token.clone(),
-                expiry_time,
-            });
-            config.save_to_default_path()?;
-
-            colored_println!("You are now logged in as: {}.\n", email);
-            Ok(login_resp.auth.client_token)
+            Err(WKCliError::AuthError(AuthError::VaultPermissionDenied)) => {}
+            Err(err) => return Err(err),
         }
     }
+
+    colored_println!("Login to Bunker with your Google account");
+
+    let auth = login(&client, &BASE_URL).await?.auth;
+    let token = auth.client_token.clone();
+    save_token(config, &token, auth)?;
+
+    colored_println!("You are now logged in to Bunker.\n");
+    Ok(token)
 }
 
-async fn login(
+fn save_token(config: &mut Config, token: &str, auth: Auth) -> Result<(), WKCliError> {
+    config.auth.vault = Some(VaultConfig {
+        api_token: token.to_string(),
+        expiry_time: calculate_expiry_time(auth.lease_duration),
+    });
+    config.save_to_default_path()?;
+
+    Ok(())
+}
+
+async fn login(client: &reqwest::Client, base_url: &str) -> Result<Login, WKCliError> {
+    // Ties the login to this process: Vault only accepts the code with the same nonce.
+    let client_nonce = CsrfToken::new_random().secret().to_owned();
+    let auth_url = fetch_auth_url(client, base_url, &client_nonce).await?;
+    let state = state_from_auth_url(&auth_url)?;
+
+    let listener = CallbackListener::bind(CALLBACK_PORT)?;
+
+    println!("Opening browser to:\n\n\t{auth_url}\n");
+    if webbrowser::open(&auth_url).is_err() {
+        println!("Unable to open the browser. Open the link above to continue.");
+    }
+
+    let loader = new_spinner();
+    loader.set_message("Waiting for login");
+    let code = listener.wait_for_code(&state);
+    loader.finish_and_clear();
+
+    exchange_code(client, base_url, &state, &code?, &client_nonce).await
+}
+
+async fn fetch_auth_url(
     client: &reqwest::Client,
     base_url: &str,
-    email: &str,
-    password: &str,
-) -> Result<Login, WKCliError> {
-    debug!("Login user ...");
-    let url = format!("{}{}/{}", base_url, LOGIN_URL, email);
-
+    client_nonce: &str,
+) -> Result<String, WKCliError> {
     let response = client
-        .post(url)
-        .form(&[("password", password)])
+        .post(format!("{}{}", base_url, AUTH_URL_URL))
+        .json(&serde_json::json!({
+            "redirect_uri": format!("http://localhost:{CALLBACK_PORT}/oidc/callback"),
+            "client_nonce": client_nonce,
+        }))
         .send()
         .await?;
 
-    debug!("login: {:?}", response);
+    if !response.status().is_success() {
+        let status = response.status();
+        let message = response.text().await?;
+
+        return Err(handle_error(status, message).await);
+    }
+
+    Ok(response.json::<AuthUrlResponse>().await?.data.auth_url)
+}
+
+fn state_from_auth_url(auth_url: &str) -> Result<String, WKCliError> {
+    // Vault answers with an empty URL when it doesn't allow the redirect.
+    Url::parse(auth_url)
+        .ok()
+        .and_then(|url| {
+            url.query_pairs()
+                .find(|(key, _)| key == "state")
+                .map(|(_, state)| state.into_owned())
+        })
+        .ok_or_else(|| {
+            AuthError::LoginFailed {
+                message: "Vault did not return a login URL.".to_string(),
+            }
+            .into()
+        })
+}
+
+async fn exchange_code(
+    client: &reqwest::Client,
+    base_url: &str,
+    state: &str,
+    code: &str,
+    client_nonce: &str,
+) -> Result<Login, WKCliError> {
+    let response = client
+        .get(format!("{}{}", base_url, CALLBACK_URL))
+        .query(&[
+            ("state", state),
+            ("code", code),
+            ("client_nonce", client_nonce),
+        ])
+        .send()
+        .await?;
 
     if !response.status().is_success() {
         let status = response.status();
@@ -241,17 +266,6 @@ async fn handle_error(status: StatusCode, message: String) -> WKCliError {
     match status {
         StatusCode::NOT_FOUND => AuthError::VaultSecretNotFound.into(),
         StatusCode::FORBIDDEN => AuthError::VaultPermissionDenied.into(),
-        StatusCode::BAD_REQUEST => {
-            if message.contains("Okta auth failed") {
-                AuthError::VaultAuthenticationFailed.into()
-            } else {
-                AuthError::VaultResponseError {
-                    code: status.to_string(),
-                    message,
-                }
-                .into()
-            }
-        }
         _ => AuthError::VaultResponseError {
             code: status.to_string(),
             message,
@@ -266,72 +280,82 @@ mod tests {
     use httpmock::prelude::*;
 
     #[tokio::test]
-    async fn test_login() {
+    async fn test_fetch_auth_url() {
         let server = MockServer::start();
-
-        let email = "test@example.com";
-        let password = "test_password";
-
-        let api_resp = r#"
-            {
-              "auth": {
-                "client_token": "test_token",
-                "lease_duration": 0
-                }
-            }"#;
 
         let mock_server = server.mock(|when, then| {
             when.method(POST)
-                .path_contains(email)
-                .path_contains(LOGIN_URL)
-                .body(format!("password={}", password));
+                .path(AUTH_URL_URL)
+                .json_body(serde_json::json!({
+                    "redirect_uri": "http://localhost:8250/oidc/callback",
+                    "client_nonce": "test_nonce",
+                }));
             then.status(200)
                 .header("content-type", "application/json; charset=UTF-8")
-                .body(api_resp);
+                .body(r#"{"data": {"auth_url": "https://example.com/auth?state=st_123"}}"#);
         });
 
         let client = reqwest::Client::new();
-        let response = login(&client, &server.base_url(), email, password).await;
+        let auth_url = fetch_auth_url(&client, &server.base_url(), "test_nonce")
+            .await
+            .unwrap();
 
         mock_server.assert();
-        assert!(response.is_ok());
+        assert_eq!(state_from_auth_url(&auth_url).unwrap(), "st_123");
+    }
 
-        let login_data = response.unwrap();
-        assert_eq!(login_data.auth.client_token, "test_token");
+    #[test]
+    fn test_state_from_auth_url_when_redirect_is_not_allowed() {
+        assert!(matches!(
+            state_from_auth_url("").unwrap_err(),
+            WKCliError::AuthError(AuthError::LoginFailed { .. })
+        ));
     }
 
     #[tokio::test]
-    async fn test_login_failed_with_bad_credentials() {
+    async fn test_exchange_code() {
         let server = MockServer::start();
 
-        let email = "test@example.com";
-        let password = "wrong_password";
-
-        let api_resp = r#"
-            {
-              "errors": ["Okta auth failed"]
-            }"#;
-
         let mock_server = server.mock(|when, then| {
-            when.method(POST)
-                .path_contains(LOGIN_URL)
-                .path_contains(email)
-                .body(format!("password={}", password));
-            then.status(400)
+            when.method(GET)
+                .path(CALLBACK_URL)
+                .query_param("state", "st_123")
+                .query_param("code", "4/0A")
+                .query_param("client_nonce", "test_nonce");
+            then.status(200)
                 .header("content-type", "application/json; charset=UTF-8")
-                .body(api_resp);
+                .body(r#"{"auth": {"client_token": "test_token", "lease_duration": 3600}}"#);
         });
 
         let client = reqwest::Client::new();
-        let response = login(&client, &server.base_url(), email, password).await;
+        let login = exchange_code(&client, &server.base_url(), "st_123", "4/0A", "test_nonce")
+            .await
+            .unwrap();
 
         mock_server.assert();
+        assert_eq!(login.auth.client_token, "test_token");
+    }
 
-        assert!(response.is_err());
-        matches!(
-            response.unwrap_err(),
-            WKCliError::AuthError(AuthError::VaultAuthenticationFailed)
-        );
+    #[tokio::test]
+    async fn test_exchange_code_when_login_is_rejected() {
+        let server = MockServer::start();
+
+        server.mock(|when, then| {
+            when.method(GET).path(CALLBACK_URL);
+            then.status(400)
+                .header("content-type", "application/json; charset=UTF-8")
+                .body(r#"{"errors": ["error validating claims"]}"#);
+        });
+
+        let client = reqwest::Client::new();
+        let error = exchange_code(&client, &server.base_url(), "st_123", "4/0A", "test_nonce")
+            .await
+            .unwrap_err();
+
+        assert!(matches!(
+            error,
+            WKCliError::AuthError(AuthError::VaultResponseError { .. })
+        ));
     }
 
     #[tokio::test]

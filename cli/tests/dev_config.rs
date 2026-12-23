@@ -95,8 +95,7 @@ fn mock_wukong_config(wk_temp: &assert_fs::TempDir, server_url: String) -> Child
                     api_token = "valid_vault_api_token"
                     expiry_time = "2027-06-09T08:51:19.032792+00:00"
 
-                    [auth.okta]
-                    client_id = "valid-okta-client-id"
+                    [auth.google]
                     account = "test@email.com"
                     subject = "subject"
                     id_token = "id_token"
@@ -507,8 +506,7 @@ wukong_api_url = "{}"
 api_token = "valid_vault_api_token"
 expiry_time = "2027-06-09T08:51:19.032792+00:00"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
@@ -598,8 +596,7 @@ wukong_api_url = "{}"
 api_token = "valid_vault_api_token"
 expiry_time = "2027-06-09T08:51:19.032792+00:00"
 
-[auth.okta]
-client_id = "valid-okta-client-id"
+[auth.google]
 account = "test@email.com"
 subject = "subject"
 id_token = "id_token"
