@@ -5368,7 +5368,7 @@ dependencies = [
 
 [[package]]
 name = "wukong"
-version = "2.1.6"
+version = "2.2.0"
 dependencies = [
  "aion",
  "anyhow",

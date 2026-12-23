@@ -1,6 +1,6 @@
 [package]
 name = "wukong"
-version = "2.1.6"
+version = "2.2.0"
 edition = "2021"
 default-run = "wukong"
 
